@@ -57,9 +57,9 @@ flowchart LR
 | [[Roles and Access|Roles-and-Access]] | The service roles, read-only vs owner, how passwords arrive |
 | [[Diagnostics and Actions|Diagnostics-and-Actions]] | The interface on port 8090, the four safe actions and its security model |
 | [[Deployment|Deployment]] | Compose and Kubernetes patterns, waiting on `/ready`, NetworkPolicy |
-| [[Releases and Images|Releases-and-Images]] | The confirmed-release rule, image tags and how to verify a signature |
+| [[Releases and Images|Releases-and-Images]] | How a release happens (release-please, the tag, the release workflow), image tags, recovery and how to verify a signature |
 | [[Testing and Checks|Testing-and-Checks]] | Unit, integration, lint, mutation, image smoke and the security scans |
-| [[Contributing a Migration|Contributing-a-Migration]] | Step by step, with a checklist |
+| [[Contributing a Migration|Contributing-a-Migration]] | Step by step, with a checklist; how commits decide the version |
 | [[FAQ and Troubleshooting|FAQ-and-Troubleshooting]] | NOT READY reasons, checksum mismatches, partial ledgers and more |
 
 ## The ViaFrei projects

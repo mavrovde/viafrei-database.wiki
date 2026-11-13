@@ -42,7 +42,8 @@ Each check, and what starts it:
 | gitleaks over the full history | Security | Every pull request, every push to `main`, and weekly |
 | OWASP ZAP baseline scan against the built container (DAST) | Security | Every pull request, every push to `main`, and weekly |
 | OpenSSF Scorecard | Scorecard (`scorecard.yml`) | Every push to `main`, weekly, and on a branch-protection change |
-| The release jobs | Release (`release.yml`) | Version tags only |
+| The release pull request, the draft release and the tag | Release Please (`release-please.yml`) | When CI or Security completes on a push to `main` (it goes on only when both succeeded), or by hand on `main` |
+| The release jobs | Release (`release.yml`) | Always on a version tag: started by release-please's dispatch, by a pushed tag, or by hand on the tag |
 
 The CI workflow has no schedule. CI, Security and Scorecard can also be started by hand. A release needs **both** the CI and the Security workflow to have concluded successfully on the tagged commit.
 

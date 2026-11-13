@@ -119,11 +119,35 @@ Run the rollback note by hand once, then `migrate` again, to prove the note work
 
 ### 7. Open the pull request
 
-- One topic per pull request, with a Conventional Commit title (`feat:`, `fix:`, `docs:`, `deps:`, `ci:`…).
+- One topic per pull request, with a Conventional Commit title (`feat:`, `fix:`, `docs:`, `deps:`, `ci:`…). See [Commits decide the version](#commits-decide-the-version).
 - For a migration that adds a query path, include the `EXPLAIN (ANALYZE, BUFFERS)` of the query it serves.
 - Never put a real credential, host, address or production figure in a file, a comment or a test fixture. The secret scan reads the whole history.
 
 Once it is on `main`, the file is **frozen**: a later change is the next number, never an edit.
+
+## Commits decide the version
+
+Pull requests are squashed, so the pull request's title becomes the commit on `main`, and the commits on `main` decide the next version. release-please reads them and keeps a release pull request open with the version bump and the `CHANGELOG.md` section (see [[Releases and Images|Releases-and-Images]]).
+
+| Title | Effect while the version is `0.x` |
+|---|---|
+| `feat:` | Raises the minor |
+| `fix:` | Raises the patch |
+| `feat!:` or a `BREAKING CHANGE:` footer | Raises the minor too |
+| `docs:`, `deps:`, `ci:`, `build:`, `perf:`, `refactor:`, `revert:` | Listed in the changelog, raise the patch |
+| `test:`, `chore:`, `style:` | Left out of the changelog, release nothing on their own |
+
+- **Never hand-edit** a released section of `CHANGELOG.md` or the version in `package.json`. The release pull request writes both.
+- release-please adds its own labels, `autorelease: pending` and `autorelease: tagged`, to the release pull request.
+
+### The one Actions setting
+
+The repository allows GitHub Actions to create pull requests (Settings, Actions, General, Workflow permissions: "Allow GitHub Actions to create and approve pull requests"). release-please needs it, because it opens the release pull request with the workflow's built-in token.
+
+This is low risk here for two reasons:
+
+- `main` requires 0 approving reviews, so an approval by the token unlocks nothing;
+- `release-please.yml` is the only workflow granted `pull-requests: write`.
 
 ## Checklist
 
@@ -139,3 +163,4 @@ Once it is on `main`, the file is **frozen**: a later change is the next number,
 - [ ] `npm run test:db` passes from an empty database.
 - [ ] `EXPLAIN (ANALYZE, BUFFERS)` in the pull request for a new query path.
 - [ ] No applied file and nothing in `db/baseline/` was edited.
+- [ ] The pull request title is a Conventional Commit; `CHANGELOG.md` and the version in `package.json` are untouched.
