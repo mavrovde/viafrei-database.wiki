@@ -70,7 +70,7 @@ Do **not** put a readiness probe on `/ready` for this container itself. A long f
 Generate the owner token and its hash, keep the token in a password manager, and deploy only the hash:
 
 ```bash
-token="$(openssl rand -base64 32)"; printf '%s' "$token" | sha256sum | cut -c1-64
+t="$(openssl rand -base64 32)"; printf '%s' "$t" | sha256sum | cut -c1-64
 ```
 
 ## Docker Compose pattern

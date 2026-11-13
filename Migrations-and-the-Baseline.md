@@ -62,9 +62,11 @@ A statement that waits too long for a table lock fails with SQLSTATE **55P03**. 
 
 After the last attempt the run stops with exit **75**. Every file before it is applied; nothing of this one is. Any other failure stops the run at once with `psql`'s exit code and is not retried.
 
-## Three cases at boot
+## Four cases at boot
 
 The baseline only ever starts an **empty** database. What `migrate` does depends on how much of the baseline's 1..293 the ledger already holds.
+
+The newest versions of the baseline may also ship as ordinary files in `db/migrations/`, under the same name and with the checksum `ledger.tsv` records for them. These are **carried files**. Today there is one: `0293_neutral_texts.sql`, the first migration written in this repository, which the baseline already contains. A carried file is how a database that stopped just before the baseline head reaches it.
 
 ```mermaid
 sequenceDiagram
@@ -88,16 +90,25 @@ sequenceDiagram
   M->>DB: pending files from 0294, one transaction each
   M-->>M: exit 0
 
-  Note over M,DB: Case C, partial or mismatched
+  Note over M,DB: Case C, one step before the head
   M->>DB: read the ledger
-  DB-->>M: some of 1 to 293, or a different checksum
+  DB-->>M: versions 1 to 292
+  M->>DB: carried file 0293_neutral_texts.sql, one transaction
+  M->>DB: pending files from 0294
+  M-->>M: exit 0
+
+  Note over M,DB: Case D, anything else
+  M->>DB: read the ledger
+  DB-->>M: a gap, an older ledger, or a different checksum
   M-->>M: refuse, apply nothing, exit 1
 ```
 
-Case C covers three refusals, each with its own message:
+Case C works only when the ledger holds exactly 1..k and **every** version from k+1 to 293 ships as a carried file. With one carried file, that means a ledger at exactly 292.
+
+Case D covers three refusals, each with its own message:
 
 - a baseline version is in the ledger with a **different checksum** than `ledger.tsv` says;
-- the ledger holds **some but not all** of 1..293 ("the baseline only starts an EMPTY database");
+- the ledger holds **some but not all** of 1..293 and the image carries no file for every missing version ("the baseline only starts an EMPTY database");
 - the ledger holds versions **above** the baseline but **none** of 1..293 ("not a database the baseline can start").
 
 In every case the advisory lock is released at the end. See [[FAQ and Troubleshooting|FAQ-and-Troubleshooting]] for what to do about each.
@@ -116,7 +127,7 @@ The schema grew through 293 individual migrations, and replaying all of them on 
 | **Roles included** | The `viafrei_*` service roles are created when missing; a role that exists with other attributes is refused (see [[Roles and Access|Roles-and-Access]]) |
 | **`ledger.tsv`** | Three tab-separated columns, `version`, `name`, `checksum`, one row per original version, contiguous from 1. These are the exact rows the original migrations wrote |
 
-Because the baseline writes **the same ledger rows** as the original files did, a database that was migrated file by file before the baseline existed is already at the baseline head. The baseline never runs on it (case B).
+Because the baseline writes **the same ledger rows** as the original files did, a database that was migrated file by file before the baseline existed is already at the baseline head (case B), or one carried file away from it (case C). The baseline never runs on it.
 
 `scripts/baseline.sh` makes and proves the baseline:
 
