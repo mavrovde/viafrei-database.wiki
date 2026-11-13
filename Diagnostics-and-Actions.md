@@ -51,7 +51,7 @@ flowchart LR
 
 `X-Forwarded-For` is believed only when the direct peer is inside `DB_TRUSTED_PROXY_CIDR` (your proxy's network). It is read from the right: the client is the rightmost hop that is not itself a trusted proxy. From any other peer the header is ignored. The two lists must not overlap.
 
-A refusal is `403` with an **empty body**, so it reveals nothing about what is behind it. The log line records the outcome, never the address. A request whose `Host` is not `DB_HOST` gets `421`.
+A refusal is `403` with an **empty body**, so it reveals nothing about what is behind it. The log line records the outcome, never the address. The `Host` header must be `DB_HOST` or a loopback name (`localhost`, `127.0.0.1`, `::1`). Any other `Host` gets `421`.
 
 ### Sign-in
 

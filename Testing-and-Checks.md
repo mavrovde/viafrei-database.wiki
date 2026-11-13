@@ -8,7 +8,7 @@ Every pull request and every push to `main` runs the full set of checks. A relea
 flowchart LR
   ev["Pull request<br/>or push to main"]
   subgraph ci["CI workflow"]
-    lint["Lint<br/>typecheck, eslint, shell syntax"]
+    lint["Lint<br/>typecheck, eslint, shell syntax,<br/>actionlint with shellcheck"]
     unit["Unit tests"]
     ml["Migration lint"]
     integ["Integration tests<br/>PostGIS"]
@@ -33,7 +33,7 @@ Each check, and what starts it:
 
 | Check | Workflow | Runs on |
 |---|---|---|
-| Type checking and linting | CI (`ci.yml`) | Every pull request and every push to `main` |
+| Type checking and linting, and actionlint (with shellcheck) over every workflow | CI (`ci.yml`) | Every pull request and every push to `main` |
 | Unit tests, and the integration test against PostGIS | CI | Every pull request and every push to `main` |
 | Migration lint | CI | Every pull request and every push to `main` |
 | Image build, Trivy and the image smoke test | CI | Every pull request and every push to `main` |
@@ -107,7 +107,7 @@ Against a throwaway PostGIS on a private Docker network it proves the image's cl
 - it runs as a non-root uid, with a read-only root file system, no capabilities and no new privileges;
 - `help`, `version` and `export-migrations` work without a database;
 - `serve` answers `/healthz` at once and `/ready` with `READY <head>` after migrating an empty database; `head` agrees and `check` passes;
-- the interface serves the allow-listed network, refuses another address with `403` and an empty body, and answers a wrong `Host` with `421`.
+- the interface serves the allow-listed network, refuses another address with `403` and an empty body, and answers a `Host` that is neither `DB_HOST` nor a loopback name with `421`.
 
 It removes every container and the network on every exit path. CI runs it on every change; the release runs it again against the published digest.
 
@@ -119,7 +119,7 @@ It removes every container and the network on every exit path. CI runs it on eve
 | Static analysis (SAST) | CodeQL, `security-extended` queries, JavaScript/TypeScript | Reports its findings to code scanning |
 | Dependencies | GitHub dependency review, pull requests only | Fails on a vulnerability of moderate severity or above, or a denied licence (GPL-2.0-only, GPL-3.0-only, AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0) |
 | Secrets | gitleaks over **every commit** of the history, output redacted | Fails on any finding |
-| Dynamic analysis (DAST) | OWASP ZAP baseline scan against the interface of the built container, serving a throwaway PostGIS (`scripts/zap-scan.sh`) | Fails on any WARN-level or higher alert not decided in `scripts/zap-rules.tsv`; the report is kept as an artifact and uploaded to code scanning |
+| Dynamic analysis (DAST) | OWASP ZAP baseline scan against the interface of the built container, serving a throwaway PostGIS (`scripts/zap-scan.sh`) | Fails on any WARN-level or higher alert that `scripts/zap-rules.tsv` does not decide, and fails if the container never answers READY; the report is kept as an artifact and uploaded to code scanning |
 | Supply-chain posture | OpenSSF Scorecard | Reports to code scanning and the public Scorecard API |
 
 The ZAP scan runs from the allow-listed network, so it sees what an owner sees (the diagnostics page and the sign-in form). The actions behind the sign-in are covered by the unit tests. Nothing in these scans reaches a real database or a public host.

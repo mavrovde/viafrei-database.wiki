@@ -67,7 +67,6 @@ flowchart LR
 | Repository | Area |
 |---|---|
 | [viafrei-mcp](https://github.com/mavrovde/viafrei-mcp) | The stdio bridge to the hosted MCP server, `mcp.viafrei.de` |
-| [viafrei-web](https://github.com/mavrovde/viafrei-web) | The website, [viafrei.de](https://viafrei.de) |
 | [viafrei-api](https://github.com/mavrovde/viafrei-api) | The REST API's contract and server |
 | **viafrei-database** | The schema, its migrations and the service that owns them |
 

@@ -163,4 +163,5 @@ All configuration comes from environment variables; the full table is on [[Deplo
 - Node on Alpine, base pinned by digest; `psql` 16 and `tini` installed at exact versions.
 - Runs as uid/gid 10001 with no capabilities and a read-only root file system; `HOME` is `/tmp`, so mount a small tmpfs there.
 - `tini` is PID 1; `SIGTERM` closes both listeners and the pool.
+- The base image's `npm` and `npx` are removed, and the service runs no package manager.
 - `db/` in the image holds the baseline, the migrations after it and the role SQL.

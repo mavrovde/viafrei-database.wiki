@@ -41,6 +41,7 @@ flowchart TB
 | Ports | 8080 readiness (`/healthz`, `/ready`); 8090 interface, only when `DB_HOST` is set |
 | Signals | `tini` is PID 1; `SIGTERM` closes both listeners and the pool |
 | Liveness | `GET /healthz` on 8080 |
+| Package managers | The base image's `npm` and `npx` are removed; the service runs no package manager |
 
 Do **not** put a readiness probe on `/ready` for this container itself. A long first migration must not get the pod restarted or pulled out of service; the other workloads wait on `/ready` themselves.
 
@@ -61,7 +62,7 @@ Do **not** put a readiness probe on `/ready` for this container itself. A long f
 | `VF_DB_PSQL` | `psql` | The `psql` binary (version 16) |
 | `VF_DB_READY_PORT` / `VF_DB_HTTP_PORT` | 8080 / 8090 | The two ports; they must differ |
 | `VF_DB_BIND` | `0.0.0.0` | Listen address |
-| `DB_HOST` | unset (no interface) | The interface's host name; other `Host` headers get 421 |
+| `DB_HOST` | unset (no interface) | The interface's host name; a `Host` that is neither this nor a loopback name (`localhost`, `127.0.0.1`, `::1`) gets 421 |
 | `DB_ALLOW_CIDR` | empty (deny all) | CIDRs allowed to reach the interface |
 | `DB_TRUSTED_PROXY_CIDR` | empty | Peers whose `X-Forwarded-For` is believed; must not overlap `DB_ALLOW_CIDR` |
 | `DB_OWNER_TOKEN_SHA256` | unset (actions off) | SHA-256, lower-case hex, of the owner's sign-in token |
