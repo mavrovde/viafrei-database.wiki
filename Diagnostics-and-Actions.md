@@ -86,9 +86,10 @@ Every response of the interface carries these headers:
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `Cross-Origin-Resource-Policy` | `same-origin` |
 | `Cross-Origin-Embedder-Policy` | `require-corp` |
-| `Strict-Transport-Security` | `max-age=31536000` |
 
 There is no script and no framing. The page carries `noindex,nofollow`.
+
+The service speaks plain HTTP. HSTS (`Strict-Transport-Security`) is set by the TLS-terminating proxy in front of the interface, not by the service.
 
 The readiness port (8080) answers plain text and carries only `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
 
