@@ -1,0 +1,1 @@
+ViaFrei Database: the schema of [ViaFrei](https://viafrei.de) and the service that owns it. Code and schema under [Apache-2.0](https://github.com/mavrovde/viafrei-database/blob/main/LICENSE); data keeps its publishers' licences. Source: [mavrovde/viafrei-database](https://github.com/mavrovde/viafrei-database).
