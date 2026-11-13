@@ -117,9 +117,9 @@ It removes every container and the network on every exit path. CI runs it on eve
 |---|---|---|
 | Image vulnerabilities | Trivy, in the CI Image job | Fails on HIGH or CRITICAL findings that have a fix; results uploaded to code scanning |
 | Static analysis (SAST) | CodeQL, `security-extended` queries, JavaScript/TypeScript | Reports its findings to code scanning |
-| Dependencies | GitHub dependency review, pull requests only | Fails on a vulnerability of moderate severity or above, or a denied licence (GPL-2.0-only, GPL-3.0-only, AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0) |
+| Dependencies | GitHub dependency review, pull requests only | Fails on a vulnerability of moderate severity or above, or any licence outside the allow list (0BSD, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT, MPL-2.0) |
 | Secrets | gitleaks over **every commit** of the history, output redacted | Fails on any finding |
-| Dynamic analysis (DAST) | OWASP ZAP baseline scan against the interface of the built container, serving a throwaway PostGIS (`scripts/zap-scan.sh`) | Fails on any WARN-level or higher alert that `scripts/zap-rules.tsv` does not decide, and fails if the container never answers READY; the report is kept as an artifact and uploaded to code scanning |
+| Dynamic analysis (DAST) | OWASP ZAP baseline scan against the interface of the built container, serving a throwaway PostGIS (`scripts/zap-scan.sh`) | Any alert, at any risk level, fails unless `scripts/zap-rules.tsv` marks its rule IGNORE with a reason; also fails if the container never answers READY |
 | Supply-chain posture | OpenSSF Scorecard | Reports to code scanning and the public Scorecard API |
 
 The ZAP scan runs from the allow-listed network, so it sees what an owner sees (the diagnostics page and the sign-in form). The actions behind the sign-in are covered by the unit tests. Nothing in these scans reaches a real database or a public host.

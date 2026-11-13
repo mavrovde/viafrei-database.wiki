@@ -80,6 +80,10 @@ Every action needs a confirmation token. It is minted on the confirm page, **bou
 | `Referrer-Policy` | `no-referrer` |
 | `Cache-Control` | `no-store` |
 | `X-Frame-Options` | `DENY` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+| `Cross-Origin-Opener-Policy` | `same-origin` |
+| `Cross-Origin-Resource-Policy` | `same-origin` |
+| `Cross-Origin-Embedder-Policy` | `require-corp` |
 
 There is no script and no framing. The page carries `noindex,nofollow`.
 

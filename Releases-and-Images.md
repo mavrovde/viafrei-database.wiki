@@ -103,6 +103,8 @@ cosign verify-attestation ghcr.io/mavrovde/viafrei-database@sha256:<digest> \
   > /dev/null
 ```
 
+The release workflow additionally binds the attestation to the gate's commit (`--certificate-github-workflow-sha`).
+
 A tag runs the workflow file **of the commit it points at**, so also check that the commit that signed the image is on `main`:
 
 ```bash
@@ -124,7 +126,6 @@ What each check proves:
 | `cosign verify-attestation --type spdxjson` | The SBOM attestation was signed by the release workflow on a version tag |
 | The `compare` call | The signing commit is on `main` |
 | `docker run --rm IMAGE version` | The version and schema head the image carries |
-
 
 ## Further reading
 
