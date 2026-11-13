@@ -117,12 +117,14 @@ In every case the advisory lock is released at the end. See [[FAQ and Troublesho
 
 ## How the baseline was made
 
-The schema grew through 293 individual migrations, and replaying all of them on every new database took minutes. The baseline replaces them with one file, without changing what any database holds.
+The schema grew through 293 individual migrations, and replaying all of them on every new database took minutes. The baseline replaces them with one file. A database built from it holds the same schema, seed data and privileges as one built from the original files, and an existing database is never rewritten by it: the baseline runs only on an empty ledger.
 
 | Property | What it means |
 |---|---|
 | **Frozen** | `db/baseline/` never changes. The lint treats both files like applied migrations: any edit fails. A schema change is always a new migration |
 | **Schema and seed data only** | It is a scrubbed `pg_dump` of a database migrated from empty: every table, view, function, index and grant, plus the reference rows the migrations seeded. It carries no `schema_migrations` rows of its own and none of the dated daily partitions, which `partitions ensure` creates |
+| **Plain `create database`** | It is generated in, and proven against, databases made with a plain `create database`, never the PostGIS image's default database. That one already holds extras no migration makes, so they stay out of the baseline. The baseline creates only `postgis`, `pg_trgm` and `pg_stat_statements` |
+| **The ledger's grant** | `schema_migrations` is created by `migrate` before the baseline runs, so it is not in the dump. Its privileges are appended to the baseline as `GRANT` statements |
 | **Owner-neutral** | The owner the dump was taken as becomes `CURRENT_USER`, so the schema belongs to whoever runs it |
 | **Roles included** | The `viafrei_*` service roles are created when missing; a role that exists with other attributes is refused (see [[Roles and Access|Roles-and-Access]]) |
 | **`ledger.tsv`** | Three tab-separated columns, `version`, `name`, `checksum`, one row per original version, contiguous from 1. These are the exact rows the original migrations wrote |
@@ -131,8 +133,13 @@ Because the baseline writes **the same ledger rows** as the original files did, 
 
 `scripts/baseline.sh` makes and proves the baseline:
 
-- `scripts/baseline.sh generate <originals-dir>` migrates an empty PostGIS file by file with this repository's own image, dumps it, scrubs the dump (`scripts/baseline-scrub.ts`) and checks every `ledger.tsv` row against the SHA-256 of its original.
-- `scripts/baseline.sh equivalence <originals-dir>` is the **equivalence proof**. It builds two empty clusters: one from the original files, one from the baseline alone. They must agree on roles, memberships and settings, on the columns of every relation, on the schema dump and the data dump (after normalising the dump tool's harmless differences), on every function's code, and on the ledger. The baseline-built database must then pass `partitions ensure` and `check`. Run it whenever the baseline, the migrate code or the PostgreSQL version changes.
+- `scripts/baseline.sh generate <originals-dir>` migrates an empty database (a plain `create database`) file by file with this repository's own image, dumps it, scrubs the dump (`scripts/baseline-scrub.ts`) and checks every `ledger.tsv` row against the SHA-256 of its original.
+- `scripts/baseline.sh equivalence <originals-dir>` is the **equivalence proof**. Every database in it is a plain `create database`. It builds three empty clusters:
+  - **A** is migrated from the original files;
+  - **B** from the baseline and the carried files;
+  - **C** takes the upgrade path: the original files up to just before the carried files, then this image, which must apply exactly the carried files.
+
+  A and C are each compared with B. They must agree on roles, memberships and settings; on extensions and schemas; on every privilege (each relation, column, function, schema and default privilege, `schema_migrations` included); on the columns of every relation; on the schema dump and the data dump (after normalising the dump tool's harmless differences); on every function's code; and on the ledger. B must then pass `partitions ensure` and `check`. Finally the baseline is applied once more to a database that already holds the PostGIS image's extras (the production shape). It must reach head, pass `check`, and hold the same columns and privileges outside the extras' schemas. Run it whenever the baseline, the migrate code or the PostgreSQL version changes.
 
 The original files are not needed to run the image: `ledger.tsv` carries their names and checksums, and that is all the migrator compares.
 

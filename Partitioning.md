@@ -57,7 +57,7 @@ It also refuses to run on a schema it does not trust:
 The tick tables have **no default partition**. A tick whose `observed_at` falls outside the covered days is **refused** with an error, instead of being parked silently in a catch-all partition that nobody looks at. Coverage is the guard:
 
 - `check` fails unless **today and tomorrow** are covered on every tick table;
-- `/ready` is not READY until the boot's `partitions ensure` succeeded;
+- `/ready` is not READY until the boot's `partitions ensure` succeeded, and it stays READY only while the most recent ensure succeeded: a scheduled or owner-started ensure that fails clears `/ready`, and the next one that succeeds restores it;
 - if a default partition does exist (for example one created by hand), `check` and the diagnostics page report it as a warning, with an estimate of the rows it holds.
 
 ## `partitions ensure`

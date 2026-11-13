@@ -45,6 +45,26 @@ flowchart TB
 | **Verify the published image** | Pulls the digest; `cosign verify` against the release workflow on a version tag **and** the gate's commit (`--certificate-github-workflow-sha`); `gh attestation verify`; runs the image smoke test against the digest |
 | **Tag the verified digest** | Asks the registry again that `:X.Y.Z` is still free, then points the tags at the digest and reads each one back |
 
+### Is `:X.Y.Z` still unreleased?
+
+`scripts/ghcr-not-released.sh` asks this before the build and again before the tags are set. Only a clear "not released" lets the release go on; every unclear answer refuses.
+
+| The registry answers | Result |
+|---|---|
+| The manifest exists | Refused: already released |
+| "not found" or "manifest unknown" | Not released, go on |
+| "denied" or "unauthorized" | The packages API decides, for this package under this owner (below) |
+| Anything else | Refused: cannot tell |
+
+GHCR answers "denied" both for a package that does not exist yet (the first release) and for one the token may not read. So the script then asks the packages API for the package path:
+
+| Packages API answers | Result |
+|---|---|
+| `404`, no such package | The first release: not released, go on |
+| `200`, the package exists | Refused: cannot tell |
+| `403`, the token may not read it | Refused |
+| `401`, `5xx` or no answer | Refused |
+
 Only repository administrators may create, move or delete a `v*` tag (a tag ruleset), so nobody else can start a release.
 
 ## Tags

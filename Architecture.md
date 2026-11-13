@@ -94,9 +94,13 @@ stateDiagram-v2
   Roles --> NotReady: a required role failed
   NotReady --> Backoff
   Backoff --> Migrate: retry after 30 s, doubling to 10 min
-  Ready --> Ready: ledger recheck, daily partitions
+  Ready --> Ready: ledger recheck, partitions ensure ok
   Ready --> NotReady: recheck finds pending or mismatch
+  Ready --> NotReady: a later partitions ensure fails
+  NotReady --> Ready: the next partitions ensure succeeds
 ```
+
+Partition readiness is **not sticky**. After boot, every `partitions ensure` (the scheduled one, or the owner's action) sets it again: a failure clears `/ready`, and the next success restores it.
 
 ### What READY means
 
@@ -104,7 +108,7 @@ stateDiagram-v2
 
 - the ledger could be read;
 - every migration the image carries (the baseline's versions and every file after it) is applied, with an equal checksum;
-- the boot's `partitions ensure` succeeded;
+- the most recent `partitions ensure` succeeded (at boot, on the schedule or by the owner);
 - every *required* role password was applied, or no role directory is configured (`VF_DB_ROLE_DIR` unset).
 
 A database that a **newer** image has already migrated stays READY. Its extra versions are reported (as "ahead") but do not block, because migrations are additive and the older readers were written to tolerate them.

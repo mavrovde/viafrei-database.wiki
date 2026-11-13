@@ -29,12 +29,22 @@ flowchart LR
   ev -.->|push to main| sc
 ```
 
-| Workflow | Runs on |
-|---|---|
-| CI (`ci.yml`) | Every pull request, every push to `main`, manual dispatch |
-| Security (`security.yml`) | Every pull request, every push to `main`, weekly, manual dispatch |
-| Scorecard (`scorecard.yml`) | Push to `main`, weekly, branch-protection changes, manual dispatch |
-| Release (`release.yml`) | Version tags only |
+Each check, and what starts it:
+
+| Check | Workflow | Runs on |
+|---|---|---|
+| Type checking and linting | CI (`ci.yml`) | Every pull request and every push to `main` |
+| Unit tests, and the integration test against PostGIS | CI | Every pull request and every push to `main` |
+| Migration lint | CI | Every pull request and every push to `main` |
+| Image build, Trivy and the image smoke test | CI | Every pull request and every push to `main` |
+| CodeQL (SAST) | Security (`security.yml`) | Every pull request, every push to `main`, and weekly |
+| Dependency review | Security | Pull requests only (it compares a change with its base) |
+| gitleaks over the full history | Security | Every pull request, every push to `main`, and weekly |
+| OWASP ZAP baseline scan against the built container (DAST) | Security | Every pull request, every push to `main`, and weekly |
+| OpenSSF Scorecard | Scorecard (`scorecard.yml`) | Every push to `main`, weekly, and on a branch-protection change |
+| The release jobs | Release (`release.yml`) | Version tags only |
+
+The CI workflow has no schedule. CI, Security and Scorecard can also be started by hand. A release needs **both** the CI and the Security workflow to have concluded successfully on the tagged commit.
 
 Every action is pinned by commit SHA, and container images used by the checks are pinned by digest. Dependabot proposes updates weekly, after a seven-day cooldown for version updates.
 
@@ -57,7 +67,7 @@ npm run typecheck && npm run lint && npm test
 TEST_DATABASE_URL=postgresql://postgres:<password>@127.0.0.1:5432/<empty database> npm run coverage
 ```
 
-Coverage is measured over **both** layers in one run: the unit suite and the from-empty database run below, merged into one report (`vitest.coverage.config.ts`). CI runs it in the Integration tests (PostGIS) job, so the database paths count, and CI fails below the coverage thresholds in the vitest config. The job writes a summary and keeps the report as an artifact.
+Coverage is measured over **both** layers in one run: the unit suite and the from-empty database run below, merged into one report (`vitest.coverage.config.ts`). CI runs it in the Integration tests (PostGIS) job, so the database paths count. Coverage is enforced: CI fails below the coverage thresholds in the vitest config. The job writes a summary, checks that the coverage badge in the README matches the measurement, and keeps the report as an artifact.
 
 ## Integration test on PostGIS
 
@@ -65,7 +75,7 @@ Coverage is measured over **both** layers in one run: the unit suite and the fro
 TEST_DATABASE_URL=postgresql://postgres:<password>@127.0.0.1:5432/<empty database> npm run test:db
 ```
 
-One test, run through the same service code the image runs: **every migration from an empty PostGIS 16-3.4 database to head**. It needs `psql` 16 on `PATH`. It is the one test allowed past two seconds (it takes minutes).
+One test, run through the same service code the image runs: **every migration from an empty PostGIS 16-3.4 database to head**. In CI the empty database is made with a plain `create database viafrei_empty`, not the image's default database, so the PostGIS image's extras are not in it. It needs `psql` 16 on `PATH`. It is the one test allowed past two seconds (it takes minutes).
 
 Without `TEST_DATABASE_URL` it is skipped, **unless** `VF_REQUIRE_DB=1` is set; then a missing database is a failure, so CI can never report green about a test that did not run. CI runs it as part of the coverage run, with `VF_REQUIRE_DB=1`.
 

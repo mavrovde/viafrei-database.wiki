@@ -9,8 +9,8 @@ This page describes the schema that the baseline (`db/baseline/0293_baseline.sql
 | Tables (not counting daily partitions) | 194 |
 | Views | about 100 (79 of them `*_live` read views) |
 | Tick tables on the daily partition schedule | 19 |
-| Schemas | `public`, `control`, `ingestor`, `domains` (plus `tiger`, `tiger_data` and `topology` from PostGIS extensions) |
-| Extensions | `postgis`, `postgis_topology`, `postgis_tiger_geocoder`, `pg_trgm`, `fuzzystrmatch`, `pg_stat_statements` |
+| Schemas | `public`, `control`, `ingestor`, `domains` |
+| Extensions | `postgis`, `pg_trgm`, `pg_stat_statements` (plus `plpgsql`, which every database has) |
 
 | Schema | What it holds |
 |---|---|
@@ -18,6 +18,8 @@ This page describes the schema that the baseline (`db/baseline/0293_baseline.sql
 | `domains` | Domain tables that merge several sources, for example `domains.road_works`, `domains.speed_cameras`, `domains.route_recommendations` and the `domains.transit_*_odbl` family, each with a `*_merged` view |
 | `ingestor` | The source registry and run ledger of the ingest workers: `ingestor.sources`, `ingestor.runs`, `ingestor.run_errors`, `ingestor.source_state`, `ingestor.units`, `ingestor.limit_claims` |
 | `control` | Request budgets towards data publishers and their admission: `control.budgets`, `control.budget_state`, `control.callers`, `control.shares`, `control.usage`, `control.refusals` and more |
+
+A database that already holds the PostGIS image's extras (for example `postgis_topology` or `postgis_tiger_geocoder` and their schemas) works too. The baseline's equivalence check proves that shape explicitly.
 
 ## The data domains
 

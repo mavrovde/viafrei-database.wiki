@@ -4,14 +4,14 @@ Start with the service's own words. `GET /ready` on port 8080 says `NOT READY: <
 
 ## `/ready` says NOT READY
 
-`/ready` answers `READY <head>` only when three things hold together: the schema is at head, the boot's partitions ensure succeeded, and the role passwords were applied (when `VF_DB_ROLE_DIR` is set). They are judged in this order, and the first one that fails is the reason shown.
+`/ready` answers `READY <head>` only when three things hold together: the schema is at head, the most recent partitions ensure succeeded, and the role passwords were applied (when `VF_DB_ROLE_DIR` is set). They are judged in this order, and the first one that fails is the reason shown.
 
 ```mermaid
 flowchart TB
   s{"Schema at head?"} -- no --> r1["NOT READY: schema not at head: ..."]
   s -- yes --> p0{"Partitions ensured yet?"}
   p0 -- no --> r2["NOT READY: partitions not ensured yet"]
-  p0 -- yes --> p1{"Ensure succeeded?"}
+  p0 -- yes --> p1{"Most recent ensure succeeded?"}
   p1 -- no --> r3["NOT READY: partitions ensure failed"]
   p1 -- yes --> o0{"Role passwords applied yet?"}
   o0 -- no --> r4["NOT READY: role passwords not applied yet"]
@@ -27,7 +27,7 @@ flowchart TB
 | `schema not at head: N applied migration(s) differ from this image's files, first …` | A **checksum mismatch** (below) | Never migrate past it. See [Checksum mismatch](#checksum-mismatch) |
 | `schema not at head: N migration(s) pending, first …; image head …` | Migrations are still waiting, or the last attempt failed | Read the log for the failed file. The boot retries with a growing back-off (30 seconds, doubling to 10 minutes) |
 | `partitions not ensured yet` | The boot has not reached the partitions step | Wait. It follows the migrate step |
-| `partitions ensure failed` | `ensure_daily_partitions` raised | See [A missing partition](#a-missing-partition) |
+| `partitions ensure failed` | The most recent `ensure_daily_partitions` raised: at boot, on the schedule or from the owner's action | Fix the cause (see [A missing partition](#a-missing-partition)). The next ensure that succeeds restores READY |
 | `role passwords not applied yet` | The boot has not reached the roles step | Wait |
 | `a required role password could not be applied` | A required role's password file is missing or unusable, the role does not exist, or `psql` failed | See [Role passwords](#role-passwords) |
 
@@ -82,6 +82,8 @@ viafrei-db partitions ensure --days 30
 ```
 
 This covers three days back to today+30 and is safe to run at any time. `serve` already runs it at boot and every `VF_DB_PARTITIONS_EVERY_H` hours. The interface's `partitions` action does the same.
+
+Partition readiness is not sticky. After boot, every ensure inside the running service (the scheduled one or the owner's action) sets it again: a failure clears `/ready`, and the next success restores it. A one-off `viafrei-db partitions ensure` is a separate process. It creates the partitions but does not change the running service's `/ready`. To restore READY at once, run the interface's `partitions` action, or wait for the next scheduled ensure.
 
 If `ensure_daily_partitions` itself raises, read its message:
 
