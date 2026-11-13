@@ -122,6 +122,15 @@ It removes every container and the network on every exit path. CI runs it on eve
 | Dynamic analysis (DAST) | OWASP ZAP baseline scan against the interface of the built container, serving a throwaway PostGIS (`scripts/zap-scan.sh`) | Any alert, at any risk level, fails unless `scripts/zap-rules.tsv` marks its rule IGNORE with a reason; also fails if the container never answers READY |
 | Supply-chain posture | OpenSSF Scorecard | Reports to code scanning and the public Scorecard API |
 
+Each line of `scripts/zap-rules.tsv` is a rule id, a verdict and a reason in parentheses. The verdict is one of `IGNORE`, `WARN`, `FAIL`, `INFO` or `OUTOFSCOPE`, but only `IGNORE` excuses an alert; any other verdict leaves its alerts failing the run. Four rules are ignored today, each with its reason in the file:
+
+| Rule | Name | Why it is ignored |
+|---|---|---|
+| 10049 | Storable and Cacheable Content | Informational; every response carries `Cache-Control: no-store` |
+| 10096 | Timestamp Disclosure | The page shows the server time and migration times on purpose |
+| 10111 | Authentication Request Identified | Informational; a sign-in form exists, and a POST without the interface's own `Origin` is refused |
+| 10202 | Absence of Anti-CSRF Tokens | The sign-in form carries none on purpose: every POST needs the interface's `Origin`, the session cookie is `SameSite=Strict`, and every POST after sign-in carries a session-bound CSRF token |
+
 The ZAP scan runs from the allow-listed network, so it sees what an owner sees (the diagnostics page and the sign-in form). The actions behind the sign-in are covered by the unit tests. Nothing in these scans reaches a real database or a public host.
 
 ## Baseline equivalence

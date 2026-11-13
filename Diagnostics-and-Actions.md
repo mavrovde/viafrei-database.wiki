@@ -64,7 +64,7 @@ A refusal is `403` with an **empty body**, so it reveals nothing about what is b
 ### Every POST
 
 - an `Origin` header naming `https://<DB_HOST>` (a loopback origin is accepted only when `DB_HOST` itself is loopback);
-- a **CSRF token** bound to the session;
+- after sign-in, a **CSRF token** bound to the session (the sign-in form itself carries none; the `Origin` check protects it);
 - a form body of at most 4 KB, `application/x-www-form-urlencoded`.
 
 ### Single-use confirmation
@@ -73,6 +73,8 @@ Every action needs a confirmation token. It is minted on the confirm page, **bou
 
 ### Headers
 
+Every response of the interface carries these headers:
+
 | Header | Value |
 |---|---|
 | `Content-Security-Policy` | `default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'` |
@@ -80,12 +82,15 @@ Every action needs a confirmation token. It is minted on the confirm page, **bou
 | `Referrer-Policy` | `no-referrer` |
 | `Cache-Control` | `no-store` |
 | `X-Frame-Options` | `DENY` |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+| `Permissions-Policy` | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()` |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `Cross-Origin-Resource-Policy` | `same-origin` |
 | `Cross-Origin-Embedder-Policy` | `require-corp` |
+| `Strict-Transport-Security` | `max-age=31536000` |
 
 There is no script and no framing. The page carries `noindex,nofollow`.
+
+The readiness port (8080) answers plain text and carries only `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
 
 ### Why one replica
 

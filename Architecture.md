@@ -37,7 +37,7 @@ flowchart TB
 | Migrator | Applies the baseline on an empty database, then every pending file in `db/migrations`, each recorded in `schema_migrations` | `src/migrations/` |
 | Partition keeper | Runs `select ensure_daily_partitions(N);` at boot (N = 30) and again every `VF_DB_PARTITIONS_EVERY_H` hours (24) | `src/partitions.ts` |
 | Role-password step | Gives each service role its password from a mounted secret file | `src/roles.ts`, `db/roles/` |
-| Readiness port (8080) | `GET /healthz` (200 while the process runs) and `GET /ready` (200 `READY <head>` or 503 `NOT READY: <why>`) | `src/server/http.ts` |
+| Readiness port (8080) | `GET /healthz` (200 while the process runs) and `GET /ready` (200 `READY <head>` or 503 `NOT READY: <why>`); plain text with `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` | `src/server/http.ts` |
 | Interface port (8090) | Server-rendered diagnostics page, `/api/status.json`, and the four owner actions | `src/server/` |
 
 Two tools talk to the database:
